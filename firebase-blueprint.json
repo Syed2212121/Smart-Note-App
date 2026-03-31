@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "A user's note with AI-powered features.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the note." },
+        "userId": { "type": "string", "description": "The UID of the user who owns the note." },
+        "title": { "type": "string", "description": "The title of the note." },
+        "content": { "type": "string", "description": "The markdown content of the note." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "List of tags associated with the note." },
+        "category": { "type": "string", "description": "The category of the note (e.g., Work, Personal)." },
+        "createdAt": { "type": "number", "description": "Timestamp when the note was created." },
+        "updatedAt": { "type": "number", "description": "Timestamp when the note was last updated." },
+        "aiSummary": { "type": "string", "description": "AI-generated summary of the note content." },
+        "isFavorite": { "type": "boolean", "description": "Whether the note is marked as favorite." }
+      },
+      "required": ["id", "userId", "title", "content", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Collection of user notes."
+    }
+  }
+}

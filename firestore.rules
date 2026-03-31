@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: notes
+    // Document ID: auto-generated
+    // Fields:
+    //   - id: string (required) - Unique ID
+    //   - userId: string (required) - Owner's UID
+    //   - title: string (required, < 200 chars) - Note title
+    //   - content: string (required, < 50000 chars) - Note content
+    //   - tags: list (optional, max 10 items) - List of tags
+    //   - category: string (optional, < 50 chars) - Category
+    //   - createdAt: number (required) - Creation timestamp
+    //   - updatedAt: number (required) - Last update timestamp
+    //   - aiSummary: string (optional, < 1000 chars) - AI summary
+    //   - isFavorite: bool (optional) - Favorite status
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'content', 'createdAt', 'updatedAt']) &&
+             data.id is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 50000 &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 10)) &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 50)) &&
+             data.createdAt is number &&
+             data.updatedAt is number &&
+             (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 1000)) &&
+             (!('isFavorite' in data) || data.isFavorite is bool);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /notes/{noteId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidNote(request.resource.data);
+      allow update: if isDocOwner() && isValidNote(request.resource.data) && 
+                      request.resource.data.userId == resource.data.userId &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
